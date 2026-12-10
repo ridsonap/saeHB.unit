@@ -2,82 +2,194 @@
 % Please edit documentation in R/hb_unit.R
 \name{hb_unit}
 \alias{hb_unit}
-\title{Basic Unit Level Model (Battese-Harter-Fuller model) using Hierarchical Bayesian Approach}
+\title{Hierarchical Bayes Estimation of the Battese-Harter-Fuller Model}
 \usage{
 hb_unit(
   formula,
-  data_unit,
-  data_area,
-  domain,
-  iter.update = 3,
-  iter.mcmc = 10000,
-  coef,
-  var.coef,
-  thin = 3,
-  burn.in = 2000,
-  tau.u = 1,
+  unit_data,
+  Xpop,
+  domain_var,
+  popsize_var = NULL,
+  popnmean_xpop = NULL,
+  prior = bhf_prior(),
+  chains = 4,
+  iter_warmup = 1000,
+  iter_sampling = 1000,
+  thin = 1,
+  parallel_chains = getOption("mc.cores", 1L),
+  adapt_delta = 0.95,
   seed = 1,
   quiet = TRUE,
-  plot = TRUE
+  plot = FALSE,
+  print_result = TRUE,
+  ...,
+  data_unit = lifecycle::deprecated(),
+  data_area = lifecycle::deprecated(),
+  domain = lifecycle::deprecated(),
+  iter.update = lifecycle::deprecated(),
+  iter.mcmc = lifecycle::deprecated(),
+  burn.in = lifecycle::deprecated(),
+  coef = lifecycle::deprecated(),
+  var.coef = lifecycle::deprecated(),
+  tau.u = lifecycle::deprecated()
 )
 }
 \arguments{
-\item{formula}{an object of class formula that contains a description of the model to be fitted. The variables included in the formula must be contained in the data.}
+\item{formula}{A two-sided formula for the fixed effects, for example
+\code{y ~ x1 + x2}. Units with a missing response are left out of the fit.}
 
-\item{data_unit}{data frame containing the variables named in \code{formula} and \code{domain}.}
+\item{unit_data}{A data frame of the sampled units, with the variables in
+\code{formula} and the domain identifier \code{domain_var}.}
 
-\item{data_area}{data frame containing the variables named in \code{formula} and \code{domain}. Each remaining column contains the population means of each of the p auxiliary variables for the D domains.}
+\item{Xpop}{A data frame with one row per domain (sampled or not): the domain
+identifier, the population means of the covariates under the names used in
+\code{formula}, and optionally the population size \code{popsize_var}. Domains
+of \code{Xpop} without sampled units are predicted from the model. The output
+follows the row order of \code{Xpop}.}
 
-\item{domain}{Character or formula for domain column names in unit data \code{data_unit} and area data \code{data_area}. (example : "County" or ~County)}
+\item{domain_var}{Name of the domain identifier column in \code{unit_data} and
+\code{Xpop}, as a string or a one-sided formula (\code{~County}). Numeric or
+character identifiers in any order are matched between the two data sets.}
 
-\item{iter.update}{Number of updates with default 3}
+\item{popsize_var}{Optional name of the column of \code{Xpop} with the domain
+population sizes \eqn{N_d}. If given, the target is the finite population mean
+(see Details); if \code{NULL} (default), it is the superpopulation mean
+\eqn{\bar X_d'\beta + u_d}.}
 
-\item{iter.mcmc}{Number of total iterations per chain with default 10000}
+\item{popnmean_xpop}{Optional matrix of the population means of the columns of
+the design matrix (one row per row of \code{Xpop}, with or without the
+intercept). Needed when the formula has terms that are not linear in the
+variables of \code{Xpop}, such as factors or \code{log(x)}: the mean of
+\code{log(x)} is not \code{log} of the mean of \code{x}.}
 
-\item{coef}{a vector contains prior initial value of Coefficient of Regression Model for fixed effect with default vector of 0 with the length of the number of regression coefficients}
+\item{prior}{Prior distributions, from \code{\link{bhf_prior}()}. The default
+is weakly informative and scaled to the data.}
 
-\item{var.coef}{a vector contains prior initial value of variance of Coefficient of Regression Model with default vector of 1 with the length of the number of regression coefficients}
+\item{chains, iter_warmup, iter_sampling, thin}{Number of Markov chains, of warmup
+iterations and of post-warmup iterations per chain, and the thinning interval.
+Warmup draws are discarded.}
 
-\item{thin}{Thinning rate, must be a positive integer with default 2}
+\item{parallel_chains}{Number of chains run in parallel.}
 
-\item{burn.in}{Number of iterations to discard at the beginning with default 2000}
+\item{adapt_delta}{Target acceptance rate of the NUTS sampler.}
 
-\item{tau.u}{Prior initial value of inverse of Variance of area random effect with default 1}
+\item{seed}{Seed of the sampler (default 1). \code{NULL} draws a random seed.}
 
-\item{seed}{number used to initialize a pseudorandom number generator (default seed = 1). The random number generator method used is "base::Wichmann-Hill".}
+\item{quiet}{If \code{TRUE} (default), compilation and sampling messages are
+suppressed.}
 
-\item{quiet}{if TRUE, then messages generated during compilation will be suppressed (default TRUE).}
+\item{plot}{If \code{TRUE}, trace and density plots of the coefficients and
+variance components are drawn (see \code{\link{autoplot.saehb}()}).}
 
-\item{plot}{if TRUE, the autocorrelation, trace, and density plots will be generated (default TRUE).}
+\item{print_result}{If \code{TRUE} (default), the result is printed.}
+
+\item{...}{Further arguments to the \code{$sample()} method of a
+\code{cmdstanr} model, for example \code{max_treedepth}.}
+
+\item{data_unit, data_area, domain}{`r lifecycle::badge("deprecated")` Use
+\code{unit_data}, \code{Xpop} and \code{domain_var}.}
+
+\item{iter.update, coef, var.coef, tau.u}{`r lifecycle::badge("deprecated")`
+Ignored. Version 0.1.0 re-ran the sampler \code{iter.update} times, each time
+using the posterior as the next prior, starting from \code{coef},
+\code{var.coef} and \code{tau.u}. This uses the data more than once and
+understates the posterior uncertainty, so it was removed; set priors with
+\code{prior}.}
+
+\item{iter.mcmc, burn.in}{`r lifecycle::badge("deprecated")` Use
+\code{iter_sampling} and \code{iter_warmup}; \code{iter.mcmc} was the total
+number of iterations including \code{burn.in}.}
 }
 \value{
-The function returns a list with the following objects : Estimation \code{Est}, random effect variance \code{refVar}, beta coefficient \code{Coefficient} and MCMC result \code{result_mcmc}
+An object of class \code{c("hb_unit", "saehb")}, a list with
+\describe{
+  \item{\code{df_hb}}{One row per domain of \code{Xpop}: \code{domain}, \code{hb}
+    (posterior mean), \code{sd} (posterior SD), \code{mse} (\code{sd^2}),
+    \code{rse} (\code{100 * sd / |hb|}), \code{ci_lower} and \code{ci_upper}
+    (2.5\% and 97.5\% quantiles), \code{samp_size}, \code{pop_size},
+    \code{random_effect} (posterior mean of \eqn{u_d}), \code{rhat} and
+    \code{ess_bulk}.}
+  \item{\code{estcoef}}{Posterior summary of the regression coefficients.}
+  \item{\code{hyperpar}}{Posterior summary of \eqn{\sigma_u^2} and \eqn{\sigma_e^2}.}
+  \item{\code{random_effect_var}, \code{residual_var}}{Posterior means of
+    \eqn{\sigma_u^2} and \eqn{\sigma_e^2}.}
+  \item{\code{prior}}{The priors used, with the data-based scales filled in.}
+  \item{\code{diagnostics}, \code{convergence}}{Sampler diagnostics.}
+  \item{\code{draws}}{Posterior draws (a \code{posterior::draws_array}) of the
+    coefficients and variance components.}
+  \item{\code{fit}}{The \code{CmdStanMCMC} object. Its draws are read from
+    temporary files; use \code{fit$save_object()} to keep them beyond the
+    session.}
+  \item{\code{Est}, \code{coefficient}, \code{refVar}}{The results in the layout
+    of version 0.1.0, kept for compatibility.}
+  \item{\code{formula}, \code{call}}{The model formula and the call.}
+}
 }
 \description{
-This function gives the Hierarchical Bayesian (HB) based on a basic unit level model (Battese-Harter-Fuller model).
+Fits the basic unit-level model of Battese, Harter and Fuller (1988) by
+full Bayesian inference with Stan (through \pkg{cmdstanr}) and returns the
+posterior of the small area means.
+}
+\details{
+The model for unit \eqn{j} of domain \eqn{d} is
+\deqn{y_{dj} = x_{dj}'\beta + u_d + e_{dj}, \quad u_d \sim N(0, \sigma_u^2),
+  \quad e_{dj} \sim N(0, \sigma_e^2),}
+with independent effects and errors (Battese et al., 1988; Rao and Molina, 2015,
+Chapter 7). The default priors are described in \code{\link{bhf_prior}()}.
+
+Without \code{popsize_var}, \code{hb} is the posterior mean of
+\eqn{\mu_d = \bar X_d'\beta + u_d}. With it, \code{hb} is the posterior mean of
+the finite population mean
+\deqn{\bar Y_d = \{n_d \bar y_{ds} + (N_d - n_d)(\bar x_{dr}'\beta + u_d +
+  \bar e_{dr})\} / N_d,}
+where \eqn{\bar x_{dr} = (N_d \bar X_d - n_d \bar x_{ds}) / (N_d - n_d)} is the
+mean of the non-sampled units and \eqn{\bar e_{dr} \sim N(0, \sigma_e^2/(N_d -
+n_d))} their mean error, drawn for each posterior draw. For unsampled domains
+\eqn{n_d = 0} and \eqn{u_d} is drawn from \eqn{N(0, \sigma_u^2)}. When the
+sampling fractions \eqn{n_d/N_d} are small the two targets nearly coincide.
+
+The model is fitted with the No-U-Turn sampler of Stan. The covariates are
+centred at their sample means and the domain effects are non-centred, which
+improves sampling; the coefficients are reported on the original scale.
+\code{convergence} is \code{TRUE} when the largest split R-hat is below 1.01 and
+there are no divergent transitions; otherwise a warning is given.
+
+The Stan program is compiled once, on first use, into
+\code{tools::R_user_dir("saeHB.unit", "cache")}.
 }
 \examples{
-library(dplyr)
-
-Xarea <- cornsoybeanmeans \%>\%
-   dplyr::select(
-      County = CountyIndex,
-      CornPix = MeanCornPixPerSeg,
-      SoyBeansPix = MeanSoyBeansPixPerSeg
-   )
-
-corn_model <- hb_unit(
-   CornHec ~ SoyBeansPix + CornPix,
-   data_unit = cornsoybean,
-   data_area = Xarea,
-   domain = "County",
-   iter.update = 20
+\dontshow{if (requireNamespace("cmdstanr", quietly = TRUE) && !is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE))) withAutoprint(\{ # examplesIf}
+\donttest{
+Xarea <- data.frame(
+  County = cornsoybeanmeans$CountyIndex,
+  CornPix = cornsoybeanmeans$MeanCornPixPerSeg,
+  SoyBeansPix = cornsoybeanmeans$MeanSoyBeansPixPerSeg,
+  N = cornsoybeanmeans$PopnSegments
 )
 
+corn_model <- hb_unit(
+  formula = CornHec ~ SoyBeansPix + CornPix,
+  unit_data = cornsoybean,
+  Xpop = Xarea,
+  domain_var = "County",
+  popsize_var = "N"
+)
+corn_model$df_hb
+}
+\dontshow{\}) # examplesIf}
 }
 \references{
 \enumerate{
- \item Battese, G. E., Harter, R. M., & Fuller, W. A. (1988). An error-components model for prediction of county crop areas using survey and satellite data. Journal of the American Statistical Association, 83(401), 28-36.
- \item Rao, J. N., & Molina, I. (2015). Small area estimation. John Wiley & Sons.
+ \item Battese, G. E., Harter, R. M., & Fuller, W. A. (1988). An error-components
+   model for prediction of county crop areas using survey and satellite data.
+   \emph{Journal of the American Statistical Association}, 83(401), 28-36.
+ \item Rao, J. N. K., & Molina, I. (2015). \emph{Small Area Estimation} (2nd ed.).
+   John Wiley & Sons.
+ \item Carpenter, B., et al. (2017). Stan: A probabilistic programming language.
+   \emph{Journal of Statistical Software}, 76(1).
 }
+}
+\seealso{
+\code{\link{eblup_bhf}()} for the EBLUP of the same model,
+  \code{\link{bhf_prior}()} for the priors.
 }

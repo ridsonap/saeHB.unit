@@ -1,27 +1,48 @@
 Package: saeHB.unit
 Type: Package
-Title: Basic Unit Level Model using Hierarchical Bayesian Approach
-Version: 0.1.0
+Title: Basic Unit Level Model with Hierarchical Bayes and EBLUP
+Version: 0.2.0
 Authors@R: c(
-      person("Ridson Al Farizal P", role = c("aut", "cre","cph"), email = "alfrzlp@gmail.com"),
-      person("Azka Ubaidillah", role = "aut") 
+      person("Ridson", "Al Farizal P", role = c("aut", "cre", "cph"), email = "alfrzlp@gmail.com"),
+      person("Azka", "Ubaidillah", role = "aut")
     )
 Maintainer: Ridson Al Farizal P <alfrzlp@gmail.com>
-Description: Small area estimation unit level models (Battese-Harter-Fuller model) with a Bayesian Hierarchical approach. See also Rao & Molina (2015, ISBN:978-1-118-73578-7) and Battese et al. (1988) <doi:10.1080/01621459.1988.10478561>.
+Description: Small area estimation of domain means with the basic unit-level
+    model of Battese, Harter and Fuller (1988)
+    <doi:10.1080/01621459.1988.10478561>. The hierarchical Bayes fit uses
+    'Stan' (Carpenter et al., 2017 <doi:10.18637/jss.v076.i01>) through
+    'cmdstanr', with weakly informative priors scaled to the data,
+    convergence diagnostics, and posterior estimates of finite population
+    means, including domains without sample. The empirical best linear
+    unbiased predictor (EBLUP) is fitted by restricted maximum likelihood
+    (REML) or maximum likelihood (ML) in compiled 'C++' code, with the
+    parametric bootstrap mean squared error of Gonzalez-Manteiga et al. (2008)
+    <doi:10.1080/00949650601141811>. See also Rao and Molina (2015,
+    ISBN:978-1-118-73578-7).
 License: MIT + file LICENSE
-URL: https://github.com/Alfrzlp/saeHB.unit
-BugReports: https://github.com/Alfrzlp/saeHB.unit/issues
+URL: https://github.com/ridsonap/saeHB.unit
+BugReports: https://github.com/ridsonap/saeHB.unit/issues
 Encoding: UTF-8
 LazyData: true
-Imports: 
+Depends:
+    R (>= 4.1.0)
+Imports:
     cli,
-    coda,
-    dplyr,
     graphics,
-    methods,
-    rjags,
-    stats
-RoxygenNote: 7.2.0
-Depends: 
-    R (>= 3.60)
-SystemRequirements: JAGS (http://mcmc-jags.sourceforge.net)
+    lifecycle,
+    Rcpp,
+    stats,
+    utils
+LinkingTo:
+    Rcpp,
+    RcppArmadillo
+Suggests:
+    cmdstanr,
+    posterior,
+    sae,
+    testthat (>= 3.0.0)
+Additional_repositories: https://stan-dev.r-universe.dev
+SystemRequirements: CmdStan (https://mc-stan.org/users/interfaces/cmdstan)
+    for hb_unit()
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0

@@ -10,7 +10,7 @@
 #'    \item{\code{CornPix}:}{ number of pixels of corn in sample segment within county, from satellite data. }
 #'    \item{\code{SoyBeansPix}:}{ number of pixels of soy beans in sample segment within county, from satellite data.}
 #' }
-#' @source Battesse, G.E., Harter, R.M. and Fuller, W.A. (1988). An Error-Components Model for Prediction of County Crop Areas Using Survey and Satellite Data. Journal of the American Statistical Association 83, 28-36.
+#' @source Battese, G.E., Harter, R.M. and Fuller, W.A. (1988). An Error-Components Model for Prediction of County Crop Areas Using Survey and Satellite Data. Journal of the American Statistical Association 83, 28-36.
 "cornsoybean"
 
 #' cornsoybeanmeans
@@ -27,7 +27,7 @@
 #'      \item{\code{MeanCornPixPerSeg}:}{ mean number of corn pixels per segment in the county.}
 #'      \item{\code{MeanSoyBeansPixPerSeg}:}{ mean number of soy beans pixels per segment in the county.}
 #'  }
-#' @source Battesse, G.E., Harter, R.M. and Fuller, W.A. (1988). An Error-Components Model for Prediction of County Crop Areas Using Survey and Satellite Data. Journal of the American Statistical Association 83, 28-36.
+#' @source Battese, G.E., Harter, R.M. and Fuller, W.A. (1988). An Error-Components Model for Prediction of County Crop Areas Using Survey and Satellite Data. Journal of the American Statistical Association 83, 28-36.
 "cornsoybeanmeans"
 
 #' dummy_unit
